@@ -1,14 +1,16 @@
 package com.wx.rtc
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import com.wx.rtc.WXRTCDef.Speaker
 import com.wx.rtc.WXRTCDef.WXRTCRenderParams
 import com.wx.rtc.WXRTCDef.WXRTCVideoEncParam
-import com.wx.rtc.WXRTCDef.Speaker
 import com.wx.rtc.bean.CallCommand
 import com.wx.rtc.bean.ProcessCommand
 import com.wx.rtc.bean.RecordCommand
@@ -475,6 +477,28 @@ class WXRTCImpl : WXRTC(), SocketListener, RTCListener {
     override fun setSpeakerOn(speakerOn: Boolean) {
         this.speakerOn = speakerOn
         val audioManager = mContext!!.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager.mode = AudioManager.MODE_IN_CALL
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.availableCommunicationDevices.forEach { device->
+                if (device.isSink && device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                    audioManager.isSpeakerphoneOn = false
+                    audioManager.isBluetoothScoOn = true
+                    audioManager.setCommunicationDevice(device)
+                    return
+                }
+            }
+        } else {
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).forEach { device->
+                if (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                    audioManager.isSpeakerphoneOn = false
+                    audioManager.isBluetoothScoOn = true
+                    audioManager.startBluetoothSco()
+                    return
+                }
+            }
+            audioManager.isBluetoothScoOn = false
+            audioManager.stopBluetoothSco()
+        }
         audioManager.isSpeakerphoneOn = speakerOn
     }
 

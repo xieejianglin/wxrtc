@@ -1,6 +1,6 @@
 [versions]
 compileSdk = "36"
-minSdk = "21"
+minSdk = "23"
 #noinspection ExpiredTargetSdkVersion
 targetSdk = "26"
 versionName = "0.0.9.8"

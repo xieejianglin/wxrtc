@@ -254,6 +254,7 @@ class WXRTCDef {
         var capture_image_url: String? = null //识别出来的截图
         var blood_sugar: String? = null //血糖
         var bed_number: String? = null //床号
+        var name: String? = null //姓名
     }
 
     class EyeMark {

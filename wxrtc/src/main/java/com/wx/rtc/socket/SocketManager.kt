@@ -328,6 +328,9 @@ internal class SocketManager {
                         if (msgObject.has("bed_number")) {
                             resultData.bed_number = msgObject.getString("bed_number")
                         }
+                        if (msgObject.has("name")) {
+                            resultData.name = msgObject.getString("name")
+                        }
                         message.result = resultData
                     }
                 } catch (throwable: Throwable) {

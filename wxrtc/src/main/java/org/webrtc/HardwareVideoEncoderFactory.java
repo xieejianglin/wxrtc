@@ -236,10 +236,10 @@ public class HardwareVideoEncoderFactory implements VideoEncoderFactory {
     if (H264_HW_EXCEPTION_MODELS.contains(Build.MODEL)) {
       return false;
     }
-//    String name = info.getName();
+    String name = info.getName();
     // QCOM and Exynos H264 encoders are always supported.
-//    return name.startsWith(QCOM_PREFIX) || name.startsWith(EXYNOS_PREFIX);
-    return !MediaCodecUtils.isSoftwareOnly(info);
+    return name.startsWith(QCOM_PREFIX) || name.startsWith(EXYNOS_PREFIX) || !MediaCodecUtils.isSoftwareOnly(info);
+//    return !MediaCodecUtils.isSoftwareOnly(info);
   }
 
   private boolean isMediaCodecAllowed(MediaCodecInfo info) {

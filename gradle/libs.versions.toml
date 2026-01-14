@@ -3,9 +3,9 @@ compileSdk = "36"
 minSdk = "23"
 #noinspection ExpiredTargetSdkVersion
 targetSdk = "26"
-versionName = "0.0.9.8"
+versionName = "0.0.9.10"
 
-agp = "8.11.1"
+agp = "8.12.0"
 junit = "4.13.2"
 junitVersion = "1.2.1"
 espressoCore = "3.6.1"

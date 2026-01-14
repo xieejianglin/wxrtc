@@ -21,7 +21,10 @@ import com.wx.rtc.socket.SocketListener
 import com.wx.rtc.socket.SocketManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.webrtc.SurfaceViewRenderer
 import java.io.File
 
@@ -339,10 +342,14 @@ class WXRTCImpl : WXRTC(), SocketListener, RTCListener {
 
     override fun startLocalVideo(frontCamera: Boolean, renderer: SurfaceViewRenderer?) {
         renderer?.visibility = View.VISIBLE
-        mRTCManager.startLocalVideo(frontCamera, renderer)
-
-        if (mRoomId.isNotEmpty()) {
-            mSocketManager.sendWebSocketMessage("{\"signal\":\"${SignalCommand.VIDEO_AVAILABLE}\",\"available\":true}")
+        CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+            delay(1000)
+            withContext(Dispatchers.Main) {
+                mRTCManager.startLocalVideo(frontCamera, renderer)
+            }
+            if (mRoomId.isNotEmpty()) {
+                mSocketManager.sendWebSocketMessage("{\"signal\":\"${SignalCommand.VIDEO_AVAILABLE}\",\"available\":true}")
+            }
         }
     }
 
@@ -618,6 +625,13 @@ class WXRTCImpl : WXRTC(), SocketListener, RTCListener {
         }
 
         isEnterRoom = true
+
+        if (mRTCManager.publishVideoSendEnabled) {
+            mSocketManager.sendWebSocketMessage("{\"signal\":\"${SignalCommand.VIDEO_AVAILABLE}\",\"available\":true}")
+        }
+        if (mRTCManager.publishAudioSendEnabled) {
+            mSocketManager.sendWebSocketMessage("{\"signal\":\"${SignalCommand.AUDIO_AVAILABLE}\",\"available\":true}")
+        }
 
         mUserId?.let {
             mRTCManager.startPublish(publishUrl, it)

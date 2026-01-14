@@ -22,6 +22,7 @@ import org.webrtc.SessionDescription
 import org.webrtc.StatsReport
 import org.webrtc.SurfaceViewRenderer
 import com.wx.rtc.utils.luban.Luban
+import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -35,8 +36,8 @@ internal class RTCManager : PeerConnectionEvents {
     private var publishUrl: String? = null
     private var unpublishUrl: String? = null
     private var useFrontCamera = false
-    private var publishAudioSendEnabled = false
-    private var publishVideoSendEnabled = false
+    public var publishAudioSendEnabled = false
+    public var publishVideoSendEnabled = false
     private var publishVideoMute = false
     private var publishAudioMute = false
     private var isScreenCapture = false
@@ -692,20 +693,23 @@ internal class RTCManager : PeerConnectionEvents {
 
     override fun onConnected(pc: PeerConnectionClient) {
         val delta = System.currentTimeMillis() - callStartedTimeMs
-        CoroutineScope(Dispatchers.Main).launch {
-            publishPCClient?.let {
-                if (pc == it) {
-                    pc.setVideoEncParam(mVideoEncParam)
-                    if (publishVideoSendEnabled) {
-                        startLocalVideo(useFrontCamera, localRenderer)
-                    } else {
-                        stopLocalVideo()
-                    }
-                    mRTCListener?.onConnected()
-                    if (publishAudioSendEnabled) {
-                        startLocalAudio()
-                    } else {
-                        stopLocalAudio()
+        CoroutineScope(Dispatchers.Default).launch {
+            delay(1000)
+            withContext(Dispatchers.Main) {
+                publishPCClient?.let {
+                    if (pc == it) {
+                        pc.setVideoEncParam(mVideoEncParam)
+                        if (publishVideoSendEnabled) {
+                            startLocalVideo(useFrontCamera, localRenderer)
+                        } else {
+                            stopLocalVideo()
+                        }
+                        mRTCListener?.onConnected()
+                        if (publishAudioSendEnabled) {
+                            startLocalAudio()
+                        } else {
+                            stopLocalAudio()
+                        }
                     }
                 }
             }

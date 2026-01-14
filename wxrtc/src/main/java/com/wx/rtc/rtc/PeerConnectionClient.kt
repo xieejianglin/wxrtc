@@ -179,6 +179,9 @@ internal class PeerConnectionClient(
 //    private var sendSdpUrl: String? = null
     var unpublishUrl: String? = null
 
+    var sendOfferSdpCall: Call? = null
+    var deletePublishCall: Call? = null
+
     /**
      * Peer connection parameters.
      */
@@ -701,7 +704,7 @@ internal class PeerConnectionClient(
 
             localVideoTrack?.let {
                 if (it != localVideoSender?.track() && !it.isDispose) {
-                    localVideoSender?.setTrack(it, true)
+                    localVideoSender?.setTrack(it, false)
                 }
             }
             localAudioTrack?.let {
@@ -833,6 +836,9 @@ internal class PeerConnectionClient(
     }
 
     private fun sendOfferSdp(sdp: SessionDescription) {
+        if (sendOfferSdpCall != null && !sendOfferSdpCall!!.isCanceled()) {
+            sendOfferSdpCall?.cancel()
+        }
         val sdpDes = sdp.description
         val client = OkHttpClient()
 
@@ -842,7 +848,8 @@ internal class PeerConnectionClient(
             .header("Content-type", "application/sdp")
             .post(body)
             .build()
-        client.newCall(requst).enqueue(object : Callback {
+        sendOfferSdpCall = client.newCall(requst)
+        sendOfferSdpCall!!.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 Log.e(TAG, "$sendSdpUrl onFailure: $e")
                 CoroutineScope(Dispatchers.IO).launch {
@@ -868,7 +875,7 @@ internal class PeerConnectionClient(
                         Log.e(TAG, "sendOfferSdp 502 deletePublish")
                         deletePublish({
                             CoroutineScope(Dispatchers.IO).launch {
-                                delay(200L)
+                                delay(1000L)
                                 sendOfferSdp(sdp)
                             }
                         })
@@ -886,13 +893,19 @@ internal class PeerConnectionClient(
 
     private fun deletePublish(successBlock: (()->Unit)? = null, failureBlock: (()->Unit)? = null) {
         unpublishUrl?.let{ url ->
+            if (deletePublishCall != null && !deletePublishCall!!.isCanceled()) {
+                deletePublishCall?.cancel()
+            }
+
             val client = OkHttpClient()
 
             val requst: Request = Request.Builder()
                 .url(url)
                 .delete()
                 .build()
-            client.newCall(requst).enqueue(object : Callback {
+
+            deletePublishCall = client.newCall(requst)
+            deletePublishCall!!.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     Log.e(TAG, "deletePublish onFailure: $e")
                     failureBlock?.invoke()
@@ -987,30 +1000,22 @@ internal class PeerConnectionClient(
 
     val isFrontCamera: Boolean
         get() {
-            return cameraEnumerator?.let {
-                it.isFrontFacing(cameraDeviceName)
-            } ?: false
+            return cameraEnumerator?.isFrontFacing(cameraDeviceName) ?: false
         }
 
     val isCameraZoomSupported: Boolean
         get() {
-            return cameraVideoCapturer?.let {
-                it.isZoomSupported
-            } ?: false
+            return cameraVideoCapturer?.isZoomSupported ?: false
         }
 
     val cameraMaxZoom: Int
         get() {
-            return cameraVideoCapturer?.let {
-                it.maxZoom
-            } ?: 0
+            return cameraVideoCapturer?.maxZoom ?: 0
         }
 
     var cameraZoom: Int
         get() {
-            return cameraVideoCapturer?.let {
-                it.zoom
-            } ?: 0
+            return cameraVideoCapturer?.zoom ?: 0
         }
         set(value) {
             cameraVideoCapturer?.let {
@@ -1109,7 +1114,7 @@ internal class PeerConnectionClient(
             val track = createVideoTrack(false)
             localVideoSender?.let { sender->
                 if (track != sender.track()) {
-                    sender.setTrack(track, true)
+                    sender.setTrack(track, false)
                 }
             }
 
@@ -1336,7 +1341,7 @@ internal class PeerConnectionClient(
             if (localVideoSender == null) {
                 return@execute
             }
-            if (videoCapturer == null || !(videoCapturer is ScreenCapturerAndroid)) {
+            if (videoCapturer == null || videoCapturer !is ScreenCapturerAndroid) {
                 val track = createVideoTrack(true)
                 localVideoSender?.setTrack(track, true)
             }
@@ -1573,7 +1578,7 @@ internal class PeerConnectionClient(
         }
 
         override fun onAddStream(stream: MediaStream) {
-            Log.d(TAG, "onAddStream: ")
+            Log.d(TAG, "onAddStream: ${stream.id}, ${stream.videoTracks[0].id()}, ${stream.videoTracks[0].state()}, ${stream.videoTracks[0].enabled()}")
         }
 
         override fun onRemoveStream(stream: MediaStream) {
@@ -1618,7 +1623,10 @@ internal class PeerConnectionClient(
         }
 
         override fun onAddTrack(receiver: RtpReceiver, mediaStreams: Array<MediaStream>) {
-            Log.d(TAG, "onAddTrack: ")
+            Log.d(TAG, "onAddTrack: receiver = ${receiver.id()}, ${receiver.parameters.encodings}")
+            mediaStreams.forEachIndexed { index, stream ->
+                Log.d(TAG, "onAddTrack: mediaStreams $index = ${stream.id}, ${stream.videoTracks[0].id()}, ${stream.videoTracks[0].state()}")
+            }
         }
     }
 
@@ -1665,6 +1673,7 @@ internal class PeerConnectionClient(
             executor.execute {
                 if (peerConnection != null && !isError) {
                     Log.d(TAG, "Set local SDP from " + sdp.type)
+//                    Log.e(TAG, "Set local SDP: " + sdp.description)
                     peerConnection!!.setLocalDescription(sdpObserver, sdp)
                 }
             }

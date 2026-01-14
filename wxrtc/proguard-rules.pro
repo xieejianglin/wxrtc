@@ -20,5 +20,10 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 -keep class org.webrtc.** { *; }
--keep class com.wx.rtc.**{*;}
+-keep class com.wx.rtc.bean.**{*;}
+-keep class com.wx.rtc.WXRTC.**{*;}
+-keep class com.wx.rtc.WXRTCDef.**{*;}
+-keep class com.wx.rtc.WXRTCListener.**{*;}
+-keep class com.wx.rtc.WXRTCSnapshotListener.**{*;}
+-keep class com.wx.rtc.WXCallListener.**{*;}
 -dontwarn java.lang.invoke.StringConcatFactory
